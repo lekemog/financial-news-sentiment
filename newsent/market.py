@@ -76,7 +76,7 @@ def _corr(x: pd.Series, y: pd.Series) -> dict:
     if n < 5 or m.iloc[:, 0].std() == 0 or m.iloc[:, 1].std() == 0:
         return {"pearson": None, "spearman": None, "n": n}
     r = float(m.iloc[:, 0].corr(m.iloc[:, 1]))
-    rho = float(m.iloc[:, 0].corr(m.iloc[:, 1], method="spearman"))
+    rho = float(m.iloc[:, 0].rank().corr(m.iloc[:, 1].rank()))  # Spearman without scipy
     t = r * np.sqrt((n - 2) / max(1e-12, 1 - r * r))
     return {"pearson": round(r, 3), "spearman": round(rho, 3), "n": n, "t_stat": round(float(t), 2)}
 
