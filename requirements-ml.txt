@@ -1,0 +1,4 @@
+# Optional: enables the FinBERT model (ProsusAI/finbert, ~440 MB download on first use)
+-r requirements.txt
+transformers>=4.40
+torch>=2.2
