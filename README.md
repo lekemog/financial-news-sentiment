@@ -2,7 +2,7 @@
 
 **Financial natural language processing and exploratory market signal research.**
 
-Developed by [Leke Mogaji](https://github.com/lekemog) and [Alpha Matuluko](https://github.com/matulukoalpha).
+Developed collaboratively by [Leke Mogaji](https://github.com/lekemog), [Alpha Matuluko](https://github.com/matulukoalpha) and Ambrose.
 
 We started this project with a simple research question: does the tone of financial news contain useful information about subsequent stock returns?
 
