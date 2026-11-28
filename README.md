@@ -1,39 +1,55 @@
-# financial-news-sentiment
+# Financial News Sentiment Analyser
 
-AI-powered financial news and market sentiment analysis.
+**Financial natural language processing and exploratory market signal research.**
 
-Type a ticker and the app pulls the last 7–60 days of headlines, scores each one with a finance-tuned model, rolls them up into a daily sentiment series aligned to trading sessions, and tests whether that sentiment actually lines up with the stock's returns.
+Developed by [Leke Mogaji](https://github.com/lekemog) and [Alpha Matuluko](https://github.com/matulukoalpha).
 
-![News Sentiment screenshot](docs/screenshot.png)
+We started this project with a simple research question: does the tone of financial news contain useful information about subsequent stock returns?
 
-## Project authors
+Rather than just labelling headlines as positive or negative, we wanted to build a pipeline that connects sentiment to market data and allows us to test that relationship quantitatively.
 
-This project is a joint collaboration by:
+![Financial News Sentiment dashboard](docs/screenshot.png)
 
-- **Leke Mogaji** ([@lekemog](https://github.com/lekemog))
-- **Alpha Matuluko** ([@matulukoalpha](https://github.com/matulukoalpha))
+## Research pipeline
 
-Both are credited as co-developers of the project.
+| Stage | Approach |
+| --- | --- |
+| News collection | Google News and Nasdaq RSS feeds, covering 7–60 days. |
+| Cleaning | Remove syndicated duplicates, quote pages and irrelevant headlines. |
+| Sentiment scoring | Compare a finance-adjusted VADER lexicon with optional FinBERT inference. |
+| Market alignment | Assign headlines to trading sessions and combine them into daily sentiment scores. |
+| Evaluation | Examine Pearson and Spearman correlations, t-statistics and an exploratory next-day trading rule. |
 
-## What it does
+Google News requests are split into weekly windows to work around feed size limits. The comparison view supports up to eight tickers.
 
-- **Ingests news from free RSS feeds**: Google News (split into weekly windows to get past its ~100-item cap) and Nasdaq. Headlines are de-duplicated across syndicated copies, and quote pages and articles that don't mention the company are filtered out.
-- **Two sentiment models, same interface**
-  - **Finance lexicon** (default): VADER re-tuned for markets. Out of the box VADER doesn't know that *beat*, *upgrade* or *buyback* are good news, or that *downgrade* or *guidance cut* are bad, and it rates *share* and *interest* as positive. A Loughran-McDonald-style overlay plus phrase rules ("misses estimates", "raises full-year guidance", "52-week low") fixes that. Every score comes with the words that drove it.
-  - **FinBERT** (optional): the `ProsusAI/finbert` transformer. Score = P(positive) − P(negative).
-- **Aligns news to trading sessions**: headlines published after the 16:00 New York close, or on weekends, count towards the next session, so a story can't "predict" a move that already happened.
-- **Tests the link to price**: same-day and next-day Pearson and Spearman correlations with t-stats, plus a toy long-after-positive-days signal (hit rate and average next-day return).
-- **Compare view** ranks up to 8 tickers by sentiment next to their price change.
+### Sentiment models
 
-## Run it
+General-purpose sentiment models do not always interpret financial terminology correctly. For example, an earnings beat or a guidance cut carries a specific meaning that a generic dictionary may miss.
+
+Our default model adjusts VADER with finance-specific vocabulary and phrase rules, drawing on the approach of financial sentiment dictionaries such as Loughran–McDonald. It also exposes the words contributing to each score.
+
+The optional transformer model uses [FinBERT](https://huggingface.co/ProsusAI/finbert), with sentiment calculated as:
+
+**Sentiment = P(positive) − P(negative)**
+
+### Market alignment and evaluation
+
+Timing matters when testing a potential trading signal. We assign headlines published after the 16:00 New York market close or on weekends to the following trading session. This reduces one source of look-ahead bias.
+
+We examine same-day and next-day return correlations separately. We also evaluate a simple long-after-positive-days rule using its hit rate and average next-day return. Same-day correlation is descriptive, not evidence that a tradable forecast was available before the move.
+
+## Getting started
 
 ```bash
-pip install -r requirements.txt          # add requirements-ml.txt for FinBERT
+git clone https://github.com/lekemog/financial-news-sentiment.git
+cd financial-news-sentiment
+pip install -r requirements.txt
 uvicorn newsent.api:app --reload
-# open http://localhost:8000  (try the offline ticker DEMO if you have no network)
 ```
 
-Command line:
+Open [localhost:8000](http://localhost:8000) and enter a ticker. Use `DEMO` for offline exploration. To enable FinBERT, install the optional dependencies with `pip install -r requirements-ml.txt`.
+
+### Command line
 
 ```bash
 python -m newsent NVDA --days 30
@@ -42,29 +58,33 @@ python -m newsent AAPL --model finbert
 
 ## API
 
-| Method | Path | Description |
+| Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/analyse?ticker=NVDA&days=30&model=lexicon` | Headlines with scores, daily series, prices, statistics |
-| `GET` | `/api/compare?tickers=NVDA,AMD&days=14` | Summary per ticker |
-| `POST` | `/api/score` | `{"text": "...", "model": "lexicon"}` → score, label, drivers |
+| GET | `/api/analyse?ticker=NVDA&days=30&model=lexicon` | Headlines, scores, market data and statistics. |
+| GET | `/api/compare?tickers=NVDA,AMD&days=14` | Compare sentiment across tickers. |
+| POST | `/api/score` | Score text using the selected model. |
 
-Results are cached for 10 minutes. Interactive docs at `/docs`.
+Example score request: `{"text": "Company raises full-year guidance", "model": "lexicon"}`.
 
-## Project layout
+Results are cached for ten minutes. Interactive documentation is at `/docs`.
 
-```
+## Repository structure
+
+```text
 newsent/
-  sources.py     RSS fetching, parsing, de-duplication, relevance filter
-  sentiment.py   finance lexicon + phrase rules, FinBERT wrapper
-  market.py      Yahoo prices, session alignment, correlation and signal tests
-  analysis.py    end-to-end pipeline, caching, offline DEMO dataset
-  api.py         FastAPI app, serves the frontend
-web/             frontend (vanilla JS + Chart.js)
-tests/           pytest suite, no network needed
+  sources.py     RSS ingestion and relevance filtering
+  sentiment.py   Lexicon and FinBERT models
+  market.py      Market data, session alignment and statistics
+  analysis.py    Analysis pipeline and caching
+  api.py         FastAPI backend
+web/             Dashboard (JavaScript and Chart.js)
+tests/           Offline pytest suite
 ```
 
-## Caveats
+## Limitations and next steps
 
-- Headlines aren't article bodies, and 20–40 sessions is a small sample. Treat the statistics as exploratory, not as a trading signal.
-- Free feeds and Yahoo's chart endpoint can rate-limit; the app reports which source failed instead of silently returning less data.
-- Headline text belongs to the publishers; the app links back to the original articles.
+Headline sentiment is not the same as article-level sentiment, and a sample of 20–40 trading sessions is too small to establish a reliable trading edge. Free data feeds and Yahoo's chart endpoint can also be rate-limited; source failures are surfaced in the application.
+
+We would like to extend the analysis to longer historical periods, compare performance around earnings announcements and test signals out of sample with transaction costs and explicit execution assumptions.
+
+This is an exploratory research project, not a validated trading strategy. News remains the property of its original publishers.
