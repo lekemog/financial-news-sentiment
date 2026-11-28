@@ -6,6 +6,15 @@ Type a ticker and the app pulls the last 7–60 days of headlines, scores each o
 
 ![News Sentiment screenshot](docs/screenshot.png)
 
+## Project authors
+
+This project is a joint collaboration by:
+
+- **Leke Mogaji** ([@lekemog](https://github.com/lekemog))
+- **Alpha Matuluko** ([@matulukoalpha](https://github.com/matulukoalpha))
+
+Both are credited as co-developers of the project.
+
 ## What it does
 
 - **Ingests news from free RSS feeds**: Google News (split into weekly windows to get past its ~100-item cap) and Nasdaq. Headlines are de-duplicated across syndicated copies, and quote pages and articles that don't mention the company are filtered out.
